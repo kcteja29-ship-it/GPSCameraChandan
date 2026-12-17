@@ -15,7 +15,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -26,7 +26,27 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract Android Project
-        run: unzip GPSCameraChandan-source.zip -d .
+        run: unzip -o GPSCameraChandan-source.zip -d .
+
+      - name: Fix Java Kotlin Compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("GPSCameraChandan/app/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace(
+              "android {",
+              """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }"""
+          )
+          p.write_text(s)
+          PY
 
       - name: Build APK
         run: gradle -p GPSCameraChandan assembleDebug
